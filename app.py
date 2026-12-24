@@ -1,6 +1,7 @@
 import streamlit as st
 from src.ingestion.loader import load_dataset
 from src.profiling.profiler import profile_dataset
+from src.cleaning.cleaner import remove_duplicate, remove_missing_values
 
 
 st.set_page_config(
@@ -101,6 +102,47 @@ if uploaded_file is not None:
             profile["statistics"],
             use_container_width=True
         )
+
+        if st.button("Remove Duplicate Rows"):
+            cleaned_data = remove_duplicate(data)
+
+            rows_before = len(data)
+            rows_after = len(cleaned_data)
+            rows_removed = rows_before - rows_after
+
+            st.success("Duplicate rows removed!")
+            st.metric("Rows Removed", rows_removed)
+            st.dataframe(cleaned_data)
+
+            csv_data = cleaned_data.to_csv(index=False).encode("utf-8")
+
+            st.download_button(
+                label = "Download Cleaned CSV",
+                data= csv_data,
+                file_name = "cleaned_data.csv",
+                mime= "text/csv",
+                on_click= "ignore"
+            )
+
+        if st.button("Remove Missing Rows"):
+            cleaned_data = remove_missing_values(data)
+
+            rows_removed = len(data) - len(cleaned_data)
+
+            st.success("Rows with missing values removed!")
+            st.metric("Rows Removed", rows_removed)
+            st.dataframe(cleaned_data)
+
+            csv_data = cleaned_data.to_csv(index=False).encode("utf-8")
+
+            st.download_button(
+                label = "Download Cleaned CSV",
+                data= csv_data,
+                file_name = "missing_values_cleaned.csv",
+                mime= "text/csv",
+                on_click= "ignore"
+            )
+
 
     except Exception as error:
         st.error(f"Could not load the dataset: {error}")
